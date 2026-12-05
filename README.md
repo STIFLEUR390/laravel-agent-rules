@@ -1,6 +1,10 @@
-# Architecture Agent Library
+# Laravel Agent Rules
 
-A modular set of `AGENTS.md` profiles and supporting rules for Laravel-style applications in three stacks:
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Profiles](https://img.shields.io/badge/profiles-15-informational)](#matrix)
+[![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Pi-black)](#supported-agents)
+
+Modular `AGENTS.md` profiles and supporting rules for AI coding agents working on Laravel-style applications.
 
 - Laravel PHP 13
 - Laravel for Go (beta)
@@ -14,12 +18,77 @@ The library covers five application shapes:
 4. One service in a microservice system.
 5. An application that communicates with other applications.
 
-The source material is the documentation in this repository:
+Works with Claude Code, Codex CLI, OpenCode, Pi, and any tool that reads `AGENTS.md`.
 
-- `laravel/` for Laravel PHP 13
-- `go/` for Laravel for Go
-- `rust/` for Laravel for Rust
-- `inertia-js/laravel-inertia/` for Inertia v3
+---
+
+## Quick start
+
+Clone the library once, then install a profile into a project:
+
+```shell
+git clone https://github.com/STIFLEUR390/laravel-agent-rules.git ~/tools/laravel-agent-rules
+~/tools/laravel-agent-rules/bin/install.sh --target ~/code/my-app --profile php/api
+```
+
+The installer copies the library to `my-app/agent/`, adds a short managed block to `my-app/AGENTS.md`, and creates `CLAUDE.md` with `@AGENTS.md` when that file is missing.
+
+From inside the project:
+
+```shell
+cd ~/code/my-app
+~/tools/laravel-agent-rules/bin/install.sh --target . --profile php/inertia
+```
+
+Switch profile later, without touching the rest of `AGENTS.md`:
+
+```shell
+./agent/bin/install.sh --target . --profile php/monolith
+```
+
+Full setup for new and existing projects, plus per-agent configuration:
+
+- [Usage guide (English)](docs/usage.md)
+- [Guide d'utilisation (français)](docs/usage.fr.md)
+
+---
+
+## Supported stacks
+
+| Stack | Create | Verify |
+| --- | --- | --- |
+| PHP | `laravel new my-app` | `php artisan test`, `./vendor/bin/pint --dirty` |
+| Go | `laravel new my-app --go` | `go test ./...`, `gofmt -w .`, `go vet ./...`, `npm run check` |
+| Rust | `laravel new my-app --rust` | `cargo test`, `cargo fmt`, `cargo clippy --all-targets`, `npm run check` |
+
+Details, layout, and idioms: `stacks/php-laravel.md`, `stacks/go-laravel.md`, `stacks/rust-laravel.md`.
+
+---
+
+## Supported agents
+
+| Agent | Entry point | Notes |
+| --- | --- | --- |
+| Claude Code | `CLAUDE.md` importing `@AGENTS.md` | Optional subagents under `.claude/agents/` |
+| Codex CLI | `AGENTS.md` from the project root | Nested files are read on demand; 32 KiB instruction cap |
+| OpenCode | `AGENTS.md`, `CLAUDE.md` fallback | Optional subagents in `.opencode/agents/` and commands in `.opencode/commands/` |
+| Pi | `AGENTS.md` from the working directory upward | Project config in `.pi/`, skills in `.pi/skills/` |
+
+Each tool only needs the entry point. The profile and rule files load on demand, so the root file stays small.
+
+---
+
+## Matrix
+
+| | PHP | Go | Rust |
+| --- | --- | --- | --- |
+| Monolith, no Inertia | `php/monolith/AGENTS.md` | `go/monolith/AGENTS.md` | `rust/monolith/AGENTS.md` |
+| JSON API | `php/api/AGENTS.md` | `go/api/AGENTS.md` | `rust/api/AGENTS.md` |
+| Inertia | `php/inertia/AGENTS.md` | `go/inertia/AGENTS.md` | `rust/inertia/AGENTS.md` |
+| Microservice | `php/microservices/AGENTS.md` | `go/microservices/AGENTS.md` | `rust/microservices/AGENTS.md` |
+| Inter-application | `php/interop/AGENTS.md` | `go/interop/AGENTS.md` | `rust/interop/AGENTS.md` |
+
+Router: `AGENTS.md` at the root of this directory.
 
 ---
 
@@ -38,125 +107,85 @@ Each profile is about 80 to 95 lines. The detailed material loads only when the 
 
 ---
 
-## Matrix
+## Usage
 
-| | PHP | Go | Rust |
-| --- | --- | --- | --- |
-| Monolith, no Inertia | `php/monolith/AGENTS.md` | `go/monolith/AGENTS.md` | `rust/monolith/AGENTS.md` |
-| JSON API | `php/api/AGENTS.md` | `go/api/AGENTS.md` | `rust/api/AGENTS.md` |
-| Inertia | `php/inertia/AGENTS.md` | `go/inertia/AGENTS.md` | `rust/inertia/AGENTS.md` |
-| Microservice | `php/microservices/AGENTS.md` | `go/microservices/AGENTS.md` | `rust/microservices/AGENTS.md` |
-| Inter-application | `php/interop/AGENTS.md` | `go/interop/AGENTS.md` | `rust/interop/AGENTS.md` |
+### Choose one profile
 
-Router: `AGENTS.md` at the root of this directory.
+| The application is... | Profile |
+| --- | --- |
+| Blade or Livewire, server-rendered, no Inertia | `<stack>/monolith` |
+| JSON only, consumed by a SPA, mobile app, CLI, or service | `<stack>/api` |
+| Inertia + React, Vue, or Svelte | `<stack>/inertia` |
+| One service in a larger system, owns its data | `<stack>/microservices` |
+| Calls other apps or receives webhooks | `<stack>/interop` |
 
----
+A project can need two profiles. Load both and let the route's audience decide. Do not load all five.
 
-## How to use it
+### Install modes
 
-### As repository instructions
-
-Copy or symlink the relevant profile to the root of the application as `AGENTS.md`.
-
-Example for a Laravel PHP API:
+| Mode | Use when |
+| --- | --- |
+| `copy` (default) | Self-contained, committed copy of the rules |
+| `clone` | The project vendors the library as a git clone |
+| `link` | You edit the rules and want live changes; do not commit the symlink |
 
 ```shell
-cp agent/php/api/AGENTS.md /path/to/app/AGENTS.md
+~/tools/laravel-agent-rules/bin/install.sh -t ~/code/my-app -p php/api --mode clone
 ```
 
-The profile uses relative paths such as `../../rules/core.md`. If you copy only the profile, those links break.
+### Manual install
 
-Prefer one of these instead:
+```shell
+cd ~/code/my-app
+git submodule add https://github.com/STIFLEUR390/laravel-agent-rules.git agent
+```
 
-1. Keep the `agent/` directory in the repository and add a short root `AGENTS.md` that points to `agent/php/api/AGENTS.md`.
-2. Copy the whole `agent/` tree and keep the relative structure.
-3. Inline the referenced files if your agent tool cannot follow relative paths.
+Then add the entry point to the root `AGENTS.md`:
 
-### As an OpenCode agent
+```markdown
+Before any task, read `agent/php/api/AGENTS.md` and follow its read order.
+Report changed files, commands run, tests run, and anything not verified.
+```
 
-OpenCode reads `AGENTS.md` as project instructions and supports Markdown agents under `.opencode/agents/`.
+For Claude Code, create `CLAUDE.md` with `@AGENTS.md`.
 
-A minimal wrapper that points to a profile:
+### Update the rules
+
+| Mode | Update |
+| --- | --- |
+| `copy` | Re-run the installer from a fresh checkout |
+| `clone` | `git -C agent pull --ff-only` |
+| submodule | `git submodule update --remote agent` |
+| `link` | `git -C ~/tools/laravel-agent-rules pull --ff-only` |
+
+Do not edit an installed `agent/` directory in place. Change the upstream library, or fork it.
+
+### OpenCode example
+
+A project subagent, `.opencode/agents/laravel-api.md`:
 
 ```markdown
 ---
-description: Laravel PHP API conventions, contracts, auth, pagination, and tests
+description: Laravel PHP API work with routes, FormRequests, Resources, and tests
 mode: subagent
-permissions:
-  - action: edit
-    resource: "*"
-    effect: allow
-  - action: shell
-    resource: "php artisan test*"
-    effect: allow
-  - action: shell
-    resource: "composer *"
-    effect: ask
 ---
 
 You are working on a Laravel PHP JSON API.
 
-Read and follow, in order:
-
-1. `agent/rules/core.md`
-2. `agent/rules/patterns/api.md`
-3. `agent/stacks/php-laravel.md`
-4. `agent/rules/security.md`
-5. `agent/rules/testing.md`
-
+Read `agent/php/api/AGENTS.md` and follow its read order.
 Do not modify files outside the task scope.
 Report changed files, commands run, and anything not verified.
 ```
 
-A primary coding agent:
+A project command, `.opencode/commands/laravel-task.md`:
 
 ```markdown
 ---
-description: Laravel PHP monolith with Blade, no Inertia
-mode: primary
----
-
-Read `agent/php/monolith/AGENTS.md` and follow its read order.
-```
-
-A review-only agent:
-
-```markdown
----
-description: Reviews Laravel PHP changes for correctness, security, and regressions
-mode: subagent
-permissions:
-  - action: edit
-    resource: "*"
-    effect: deny
-  - action: shell
-    resource: "*"
-    effect: deny
----
-
-Review the current changes. Read `agent/php/api/AGENTS.md` and the rules it references.
-List findings by severity with file and line references. Do not modify files.
-```
-
-### As an OpenCode command
-
-Create `.opencode/commands/laravel-api.md`:
-
-```markdown
----
-description: Implement or review a Laravel API change
+description: Implement or review a Laravel change with the project profile
 agent: build
 ---
 
-Use the Laravel PHP API profile.
-
-Read:
-- `agent/php/api/AGENTS.md`
-- `agent/rules/core.md`
-- `agent/rules/patterns/api.md`
-- `agent/stacks/php-laravel.md`
-- `agent/rules/security.md`
-- `agent/rules/testing.md`
+Use the profile at `agent/php/api/AGENTS.md` and follow its read order.
 
 Task: $ARGUMENTS
 
@@ -164,15 +193,48 @@ Implement the smallest correct change, add tests, run the verification commands,
 and report what was verified and what was not.
 ```
 
-### As a CLAUDE.md bridge
+The guide has the equivalent setup for Claude Code, Codex CLI, and Pi.
 
-If your tool reads `CLAUDE.md` instead of `AGENTS.md`, make it import the router:
+---
 
-```markdown
-@agent/AGENTS.md
+## Repository layout
+
+```text
+agent/                      # install this directory at the root of a project
+  AGENTS.md                 # router: profile selection and load order
+  README.md                 # human guide
+  CLAUDE.md                 # maintenance notes for this repository
+  LICENSE
+  bin/
+    install.sh              # install or update the rules in a project
+    check.sh                # validate the matrix, headings, and paths
+  docs/
+    usage.md                # installation and per-agent guide
+    usage.fr.md             # French version
+  rules/
+    core.md                 # working agreement, change discipline, DoD
+    security.md             # authn/authz, input, secrets, webhooks, tenancy
+    testing.md              # test strategy, fakes, matrices, contracts
+    delivery.md             # build, deploy, migrations, observability
+    patterns/
+      monolith.md
+      api.md
+      inertia.md
+      microservices.md
+      interop.md
+  stacks/
+    php-laravel.md
+    go-laravel.md
+    rust-laravel.md
+  php/
+    monolith/AGENTS.md
+    api/AGENTS.md
+    inertia/AGENTS.md
+    microservices/AGENTS.md
+    interop/AGENTS.md
+  go/ ...                   # same five profiles
+  rust/ ...                 # same five profiles
 ```
-
-Keep one source of truth.
 
 ---
 
@@ -212,6 +274,12 @@ When adding a new stack:
 2. Add five profiles under `<stack>/`.
 3. Update both matrices.
 
+Validate before committing:
+
+```shell
+./bin/check.sh
+```
+
 ---
 
 ## Verification checklist for these files
@@ -224,11 +292,22 @@ When adding a new stack:
 - [ ] No profile contains another profile's full rule set.
 - [ ] The root router covers combinations, not just single profiles.
 - [ ] The README explains how to use the files with AGENTS.md, OpenCode agents, and OpenCode commands.
+- [ ] The installer is idempotent and preserves existing `AGENTS.md` content.
+- [ ] `bin/check.sh` passes.
 - [ ] No em dashes or decorative text that makes copy-paste harder.
 
 ---
 
-## Source document map
+## Upstream documentation used
+
+The rules were distilled from the official Laravel documentation. Those source documents are not bundled in this repository:
+
+- Laravel PHP 13: installation, structure, routing, controllers, validation, Eloquent, migrations, authentication, authorization, queues, events, HTTP client, testing, deployment.
+- Laravel for Go: same topics, plus Inertia.
+- Laravel for Rust: same topics, plus Inertia.
+- Inertia v3 for Laravel: protocol, pages, props, forms, partial reloads, and advanced behavior.
+
+Source map:
 
 | Topic | PHP | Go | Rust |
 | --- | --- | --- | --- |
@@ -254,3 +333,9 @@ For Inertia itself, the shared protocol and client behavior live in:
 - `inertia-js/laravel-inertia/the-basics/`
 - `inertia-js/laravel-inertia/data-props/`
 - `inertia-js/laravel-inertia/advanced/`
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE).

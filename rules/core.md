@@ -1,6 +1,6 @@
 # Core Rules
 
-**Load this file first.** It applies to every profile in `agent/`, regardless of language or architecture.
+**Load this file first.** It applies to every profile in this library, regardless of language or architecture.
 
 `AGENTS.md` files in this repository are intentionally short entry points. This file holds the working agreement that would otherwise be repeated in every one of them.
 

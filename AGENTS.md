@@ -125,6 +125,13 @@ Details, layout, and idioms: `stacks/php-laravel.md`, `stacks/go-laravel.md`, `s
 agent/
   AGENTS.md                     # this router
   README.md                     # human guide and maintenance notes
+  LICENSE
+  bin/
+    install.sh                  # install or update a profile in a project
+    check.sh                    # validate profiles, headings, and paths
+  docs/
+    usage.md                    # new and existing project guide
+    usage.fr.md                 # French version
   rules/
     core.md                     # working agreement, change discipline, DoD
     security.md                 # authn/authz, input, secrets, webhooks, tenancy

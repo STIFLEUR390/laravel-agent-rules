@@ -1,0 +1,28 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate profiles and paths
+        run: ./bin/check.sh
+
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install a profile twice
+        run: |
+          tmp="$(mktemp -d)"
+          mkdir -p "$tmp/app"
+          ./bin/install.sh --target "$tmp/app" --profile php/api
+          ./bin/install.sh --target "$tmp/app" --profile php/inertia
+          grep -q 'agent/php/inertia/AGENTS.md' "$tmp/app/AGENTS.md"
+          grep -qx '@AGENTS.md' "$tmp/app/CLAUDE.md"
+          test "$(grep -c 'laravel-agent-rules:start' "$tmp/app/AGENTS.md")" -eq 1
+          rm -rf "$tmp"
