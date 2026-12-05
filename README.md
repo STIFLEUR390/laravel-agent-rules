@@ -1,5 +1,7 @@
 # Laravel Agent Rules
 
+English | [Français](README.fr.md)
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Profiles](https://img.shields.io/badge/profiles-15-informational)](#matrix)
 [![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Pi-black)](#supported-agents)
@@ -203,6 +205,7 @@ The guide has the equivalent setup for Claude Code, Codex CLI, and Pi.
 agent/                      # install this directory at the root of a project
   AGENTS.md                 # router: profile selection and load order
   README.md                 # human guide
+  README.fr.md              # French guide
   CLAUDE.md                 # maintenance notes for this repository
   LICENSE
   bin/

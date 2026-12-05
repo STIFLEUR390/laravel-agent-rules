@@ -7,7 +7,7 @@ LIB_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 
 DEFAULT_REPO="${LARAVEL_AGENT_RULES_REPO:-https://github.com/STIFLEUR390/laravel-agent-rules.git}"
 
-BUNDLED=(AGENTS.md README.md LICENSE rules stacks php go rust bin docs)
+BUNDLED=(AGENTS.md README.md README.fr.md LICENSE rules stacks php go rust bin docs)
 PROFILES=(
   php/monolith php/api php/inertia php/microservices php/interop
   go/monolith go/api go/inertia go/microservices go/interop
